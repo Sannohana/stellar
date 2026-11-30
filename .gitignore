@@ -1,0 +1,28 @@
+# Gradle
+.gradle/
+build/
+
+# Minecraft development runs
+run/
+runs/
+
+# Logs
+logs/
+crash-reports/
+*.log
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Java
+*.class
+
+# IDE
+.idea/
+.classpath
+.project
+.settings/

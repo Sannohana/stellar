@@ -1,0 +1,16 @@
+{
+    "type": "minecraft:crafting_shaped",
+    "pattern": [
+        "SSS",
+        "S S"
+    ],
+    "key": {
+        "S": {
+            "item": "stellar_spells:starlight"
+        }
+    },
+    "result": {
+        "item": "stellar_spells:radiance_helmet",
+        "count": 1
+    }
+}

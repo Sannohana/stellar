@@ -1,0 +1,21 @@
+{
+  "school.stellar_spells.starlight": "星辉",
+  "ui.stellar_spells.penetration": "魔抗穿透 50% · 锁定距离 128 格",
+  "spell.stellar_spells.star_wrath": "星之怒",
+  "spell.stellar_spells.star_wrath.guide": "锁定 128 格内可见的目标。吟唱结束时，群星的怒火将降临至选中目标，该攻击无视50%法术抗性。",
+  "death.attack.starlight": "%1$s 消逝在星辉中",
+  "death.attack.stellar_spells.star_wrath": "%1$s 被 %2$s 引下的星光灼烧殆尽",
+  "death.attack.stellar_spells.star_wrath.item": "%2$s 使用 %3$s 唤来星柱，击败了 %1$s",
+  "spell.stellar_spells.stellar_blessing": "星辰的加护",
+  "effect.stellar_spells.stellar_blessing": "星辰的加护",
+  "spell.stellar_spells.stellar_blessing.guide": "瞬间召来群星环绕自身，清除负面状态。接下来的 5 秒内免疫伤害、负面状态与击退。",
+  "ui.stellar_spells.stellar_blessing.duration": "加护持续 5 秒",
+  "item.stellar_spells.starlight": "星辉",
+  "item.stellar_spells.radiance_helmet": "睥睨苍穹之冕",
+"item.stellar_spells.radiance_chestplate": "怀抱星辰之羽",
+"item.stellar_spells.radiance_leggings": "舞动月华之裳",
+"item.stellar_spells.radiance_boots": "踏破流光之靴",
+"item_group.stellar_spells.stellar_tab": "铁魔法附属：星辉",
+"attribute.stellar_spells.starlight_spell_power": "星辉法术强度",
+"attribute.stellar_spells.starlight_magic_resist": "星辉法术抗性"
+}

@@ -1,0 +1,21 @@
+{
+  "school.stellar_spells.starlight": "Starlight",
+  "ui.stellar_spells.penetration": "50% resistance penetration · 128-block lock range",
+  "spell.stellar_spells.star_wrath": "Star's Wrath",
+  "spell.stellar_spells.star_wrath.guide": "Lock onto a visible target within 128 blocks. A descending pillar strikes once, ignoring half the damage reduction from spell resistance.",
+  "death.attack.starlight": "%1$s vanished in starlight",
+  "death.attack.stellar_spells.star_wrath": "%1$s was struck by %2$s's falling star",
+  "death.attack.stellar_spells.star_wrath.item": "%2$s called down starlight on %1$s with %3$s",
+  "spell.stellar_spells.stellar_blessing": "Blessing of the Stars",
+  "effect.stellar_spells.stellar_blessing": "Blessing of the Stars",
+  "spell.stellar_spells.stellar_blessing.guide": "Summon orbiting stars, cleanse harmful effects, and gain immunity to damage, harmful effects and knockback for 5 seconds.",
+  "ui.stellar_spells.stellar_blessing.duration": "Ward duration: 5 seconds",
+  "item.stellar_spells.starlight": "Starlight",
+    "item.stellar_spells.radiance_helmet": "Radiance Helmet",
+"item.stellar_spells.radiance_chestplate": "Radiance Chestplate",
+"item.stellar_spells.radiance_leggings": "Radiance Leggings",
+"item.stellar_spells.radiance_boots": "Radiance Boots",
+"item_group.stellar_spells.stellar_tab": "Stellar Spells: Starlight",
+"attribute.stellar_spells.starlight_spell_power": "Starlight Spell Power",
+"attribute.stellar_spells.starlight_magic_resist": "Starlight Magic Resist"
+}

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "stellar.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "stellar_spells.refmap.json",
+  "mixins": ["ScrollForgeInk", "BlessedHealth", "BlessedImpulse"],
+  "injectors": {"defaultRequire": 1}
+}
