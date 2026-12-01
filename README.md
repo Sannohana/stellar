@@ -4,11 +4,11 @@ Iron’s Spells ’n Spellbooks 的 Forge 1.20.1 附属模组。目前更新到0
 
 ## 环境与依赖
 
-| 组件 | 固定版本 |
+| 组件 | 固定版本 |1
 | --- | --- |
 | Java / Gradle Wrapper | JDK 17 / Gradle 8.8 |
 | Minecraft / Forge | 1.20.1 / 47.3.22 |
-| ForgeGradle / 映射 | 6.0.54 / Mojang Official 1.20.1 |
+| ForgeGradle / 映射 | 6.0.54 / M ojang Official 1.20.1 |
 | MixinGradle / Mixin 注解处理器 | 0.7.38 / 0.8.5 |
 
 本模组使用 Forge 47.3.22 MDK 的 Wrapper。下表各模组均通过 `fg.deobf` 转为开发命名。Gradle 默认按固定的 CurseForge 文件编号下载，本地已有发行文件时可以按表中原名放入 `libs/`。该目录不随 Git 分发。四个前置的必需性来自指定版本铁魔法 JAR 的 `META-INF/mods.toml`。

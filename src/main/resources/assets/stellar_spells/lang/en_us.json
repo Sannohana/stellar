@@ -17,5 +17,10 @@
 "item.stellar_spells.radiance_boots": "Radiance Boots",
 "item_group.stellar_spells.stellar_tab": "Stellar Spells: Starlight",
 "attribute.stellar_spells.starlight_spell_power": "Starlight Spell Power",
-"attribute.stellar_spells.starlight_magic_resist": "Starlight Magic Resist"
+"attribute.stellar_spells.starlight_magic_resist": "Starlight Magic Resist",
+  "spell.stellar_spells.astral_shrine": "Astral Shrine",
+  "spell.stellar_spells.astral_shrine.guide": "Sacrifice half your current health to strike the path for 200 starlight damage. For 60 seconds the shrine burns and reveals other creatures, strips their armor, and silences player totems. Inside, gain 90% damage reduction, double starlight power, Strength III and Speed II. Lethal damage returns you to the roof at half maximum health.",
+  "death.attack.stellar_spells.astral_shrine": "%1$s was consumed by %2$s’s Astral Shrine",
+  "block.stellar_spells.shrine_foothold": "Shrine Foothold",
+  "death.attack.stellar_spells.astral_shrine.item": "%1$s was consumed by %2$s’s Astral Shrine"
 }

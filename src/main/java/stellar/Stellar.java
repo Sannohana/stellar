@@ -15,6 +15,9 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import stellar.domain.ShrineDomainSpell;
+import stellar.domain.ShrinePlatform;
+import stellar.domain.DomainMessage;
 import stellar.item.ModItems;
 import stellar.item.ModCreativeTabs;
 import stellar.registry.ModAttributes;
@@ -27,6 +30,7 @@ public final class Stellar {
 
     public Stellar() {
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
+        ShrinePlatform.BLOCKS.register(bus);
         ModItems.register(bus);
         ModCreativeTabs.register(bus);
         ModAttributes.register(bus);
@@ -38,8 +42,10 @@ public final class Stellar {
                 ResourceKey.create(Registries.DAMAGE_TYPE, id("starlight"))));
         DeferredRegister<AbstractSpell> spells = DeferredRegister.create(SpellRegistry.SPELL_REGISTRY_KEY, ID);
         spells.register("star_wrath", StarWrath::new);
+        spells.register(ShrineDomainSpell.ID.getPath(), ShrineDomainSpell::new);
         schools.register(bus);
         spells.register(bus);
         StellarEffect.register();
+        DomainMessage.register();
     }
 }

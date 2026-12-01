@@ -23,10 +23,15 @@ minecraft {
         }
         client {}
         server { args '--nogui' }
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', mod_id
+            mods { "${mod_id}" { source sourceSets.test } }
+        }
     }
 }
 
 repositories {
+    mavenCentral { content { includeGroup 'io.github.llamalad7' } }
     maven {
         url = 'https://www.cursemaven.com'
         content { includeGroup 'curse.maven' }
@@ -55,6 +60,7 @@ dependencies {
     implementation fg.deobf(modArtifact('curios-forge', '5.12.1+1.20.1', 'curios-309927:6238756'))
     implementation fg.deobf(modArtifact('caelus-forge', '3.2.0+1.20.1', 'caelus-308989:5281700'))
     implementation fg.deobf(modArtifact('player-animation-lib-forge', '1.0.2-rc1+1.20', 'playeranimator-658587:4587214'))
+    compileOnly 'io.github.llamalad7:mixinextras-common:0.5.3'
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
