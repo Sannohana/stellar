@@ -24,8 +24,11 @@ import stellar.domain.*;
 public final class DomainRenderer {
     private static final Map<UUID, DomainMessage> DOMAINS = new HashMap<>();
     private static final ResourceLocation FISH = new ResourceLocation(Stellar.ID,"textures/entity/domain_goldfish.png");
-    private static ShaderInstance aurora;
-    private static VertexBuffer wall, shrine, plate;
+    private static ShaderInstance aurora, lake;
+    private static VertexBuffer wall, shrine, plate, shell, bridge, water, skyBox;
+    private static final Map<UUID,DomainMessage> shells = new HashMap<>();
+    private static final Map<UUID,Long> dissolving = new HashMap<>();
+    private static final Matrix4f IDENTITY = new Matrix4f();
     private static final double TAU = 2*Math.PI;
 
     @Mod.EventBusSubscriber(modid=Stellar.ID, value=Dist.CLIENT, bus=Mod.EventBusSubscriber.Bus.MOD)
@@ -33,25 +36,112 @@ public final class DomainRenderer {
         @SubscribeEvent public static void register(RegisterShadersEvent event) throws IOException {
             event.registerShader(new ShaderInstance(event.getResourceProvider(),
                     new ResourceLocation(Stellar.ID,"shrine_aurora"),DefaultVertexFormat.POSITION_TEX), shader -> aurora=shader);
+            event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                    new ResourceLocation(Stellar.ID,"shrine_lake"),DefaultVertexFormat.POSITION), shader -> lake=shader);
         }
     }
 
     public static void receive(DomainMessage message) {
-        if (message.removed()) DOMAINS.remove(message.owner());
-        else DOMAINS.put(message.owner(),message);
+        var map=message.exterior()?shells:DOMAINS;
+        if (message.removed()) {
+            var client=Minecraft.getInstance();
+            if (message.exterior() && client.level!=null && map.containsKey(message.owner()))
+                dissolving.putIfAbsent(message.owner(),client.level.getGameTime());
+            else map.remove(message.owner());
+        } else {
+            if (message.exterior()) dissolving.remove(message.owner());
+            map.put(message.owner(),message);
+        }
     }
+
+    public static Vec3 outsideMotion(net.minecraft.world.entity.LivingEntity entity,Vec3 motion) {
+        for (var shell : shells.values()) {
+            if (shell.active()>=0 && shell.dimension().equals(entity.level().dimension().location())
+                    && !dissolving.containsKey(shell.owner()))
+                motion=shell.shape().constrain(entity.level(),entity,motion);
+        }
+        return motion;
+    }
+
+    public static DomainShape layerAt(net.minecraft.world.level.Level level,double x,double y,double z) {
+        for (var msg : DOMAINS.values())
+            if (msg.dimension().equals(level.dimension().location()) && msg.shape().inLayer(x,y,z)) return msg.shape();
+        return null;
+    }
+
+    public static double bridgeLength(net.minecraft.world.level.Level level,DomainShape shape) {
+        for (var msg : DOMAINS.values()) if (msg.shape()==shape)
+            return DomainShape.bridgeLength(level.getGameTime()-msg.start());
+        return 0;
+    }
+
+    public static boolean roofReady(net.minecraft.world.level.Level level,DomainShape shape) {
+        for (var msg : DOMAINS.values()) {
+            if (msg.shape()==shape) return level.getGameTime()-msg.start()>=63;
+        }
+        return false;
+    }
+
+    private static float smooth(float value) {
+        float t = Mth.clamp(value,0,1);
+        return t*t*(3-2*t);
+    }
+
+    private static void veil(RenderLevelStageEvent event) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.player.isSpectator()) return;
+        float opacity = 0;
+        for (var msg : com.google.common.collect.Iterables.concat(shells.values(),DOMAINS.values())) {
+            if (!msg.dimension().equals(mc.level.dimension().location()) || dissolving.containsKey(msg.owner())) continue;
+            float age = mc.level.getGameTime()-msg.start()+event.getPartialTick();
+            if (msg.exterior()) {
+                if (age < 22 || msg.active() >= 0 || !msg.shape().insideShell(mc.player.getBoundingBox())) continue;
+                var pos = mc.player.blockPosition();
+                if (mc.player.getBoundingBox().maxY <= mc.level.getHeight(
+                        net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX(),pos.getZ())) continue;
+                opacity = Math.max(opacity,smooth((age-22)/(DomainShape.SHELL_TICKS-22)));
+            } else if (msg.shape().inLayer(mc.player.getX(),mc.player.getY(),mc.player.getZ())) {
+                opacity = Math.max(opacity,1-smooth(age/14));
+            }
+        }
+        if (opacity > 0) {
+            prepare();
+            RenderSystem.disableDepthTest();
+            RenderSystem.depthMask(false);
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            RenderSystem.setShaderColor(1,1,1,opacity);
+            // AFTER_LEVEL supplies a pose stack with projection already baked in.
+            shell.bind();
+            shell.drawWithShader(IDENTITY,event.getProjectionMatrix(),GameRenderer.getPositionColorShader());
+            VertexBuffer.unbind();
+            RenderSystem.setShaderColor(1,1,1,1);
+            RenderSystem.disableBlend();
+            RenderSystem.enableCull();
+            RenderSystem.depthMask(true);
+            RenderSystem.enableDepthTest();
+        }
+    }
+
     @SubscribeEvent public static void unload(LevelEvent.Unload event) {
         if (!event.getLevel().isClientSide()) return;
         DOMAINS.clear();
+        shells.clear();
+        dissolving.clear();
         if (wall != null) {
-            wall.close(); shrine.close(); plate.close();
-            wall=null; shrine=null; plate=null;
+            wall.close(); shrine.close(); plate.close(); shell.close(); bridge.close(); water.close(); skyBox.close();
+            wall=null; shrine=null; plate=null; shell=null;
         }
     }
     private static void prepare() {
         if (wall!=null) return;
+        bridge=ShrineMesh.bake(ShrineMesh::bridgeSpan);
+        skyBox=environmentMesh(true);
+        water=environmentMesh(false);
         shrine=ShrineMesh.bake(ShrineMesh::shrine);
         plate=ShrineMesh.bake(ShrineMesh::astrolabe);
+        shell=ShrineMesh.bake(ShrineMesh::sphere);
         var builder=new BufferBuilder(8192);
         builder.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX);
         int segments=144;
@@ -65,15 +155,55 @@ public final class DomainRenderer {
         wall=new VertexBuffer(VertexBuffer.Usage.STATIC);
         wall.bind(); wall.upload(builder.end()); VertexBuffer.unbind();
     }
+    private static VertexBuffer environmentMesh(boolean sky) {
+        var b=new BufferBuilder(512);
+        b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION);
+        if (sky) {
+            int r=16;
+            for (int side=0;side<4;side++) {
+                double a=(side+.5)*Math.PI/2, c=a+Math.PI/2;
+                double x=r*Math.cos(a),z=r*Math.sin(a),X=r*Math.cos(c),Z=r*Math.sin(c);
+                b.vertex(x,-r,z).endVertex(); b.vertex(X,-r,Z).endVertex();
+                b.vertex(X,r,Z).endVertex(); b.vertex(x,r,z).endVertex();
+            }
+            double edge=r/Math.sqrt(2);
+            b.vertex(-edge,r,-edge).endVertex(); b.vertex(edge,r,-edge).endVertex();
+            b.vertex(edge,r,edge).endVertex(); b.vertex(-edge,r,edge).endVertex();
+        } else {
+            double r=DomainShape.RADIUS*4;
+            b.vertex(-r,0,-r).endVertex(); b.vertex(r,0,-r).endVertex();
+            b.vertex(r,0,r).endVertex(); b.vertex(-r,0,r).endVertex();
+        }
+        var mesh=new VertexBuffer(VertexBuffer.Usage.STATIC);
+        mesh.bind(); mesh.upload(b.end()); VertexBuffer.unbind();
+        return mesh;
+    }
+
     private static void wallVertex(BufferBuilder b,int side,int sides,float h) {
         double a=TAU*side/sides, r=DomainShape.RADIUS+Math.max(0,h-.76)*19;
         b.vertex(Math.sin(a)*r,h*DomainShape.HEIGHT,Math.cos(a)*r).uv((float)side/sides,h).endVertex();
     }
 
     @SubscribeEvent public static void render(RenderLevelStageEvent event) {
-        if(event.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || DOMAINS.isEmpty()) return;
+        if (DOMAINS.isEmpty() && shells.isEmpty()) return;
         var client=Minecraft.getInstance();
-        if(client.level==null || aurora==null) return;
+        if (client.level==null) return;
+        if (event.getStage()==RenderLevelStageEvent.Stage.AFTER_LEVEL) {
+            veil(event);
+            return;
+        }
+        var camera=event.getCamera().getPosition();
+        DomainShape inside=layerAt(client.level,camera.x,camera.y,camera.z);
+        if (inside!=null && event.getStage()==RenderLevelStageEvent.Stage.AFTER_SKY) {
+            background(event,inside);
+            return;
+        }
+        if (event.getStage()!=RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
+        dissolving.entrySet().removeIf(entry -> {
+            if (client.level.getGameTime()-entry.getValue() < 18) return false;
+            shells.remove(entry.getKey());
+            return true;
+        });
         prepare();
         var poses=event.getPoseStack();
         var eye=event.getCamera().getPosition();
@@ -82,35 +212,59 @@ public final class DomainRenderer {
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
         try {
-            for(var msg:DOMAINS.values()) {
+            for(var msg:(inside==null?shells:DOMAINS).values()) {
+                if (inside!=null && msg.shape()!=inside) continue;
                 if(!msg.dimension().equals(client.level.dimension().location())) continue;
                 var center=msg.shape().origin();
                 if(eye.distanceToSqr(center)>800*800) continue;
                 long now=client.level.getGameTime();
-                if(msg.active()>=0 && now>=msg.active()+DomainShape.DURATION) continue;
+                if(!msg.exterior() && msg.active()>=0 && now>=msg.active()+DomainShape.DURATION) continue;
                 float age=Math.max(0,(now-msg.start())+event.getPartialTick());
                 poses.pushPose();
                 poses.translate(center.x-eye.x,center.y-eye.y,center.z-eye.z);
                 poses.mulPose(Axis.YP.rotationDegrees(-msg.shape().yaw()));
                 RenderSystem.depthMask(true);
-                road(poses,msg,age);
-                float rise=Mth.clamp((age-36)/27f,0,1);
-                if(rise>0) {
-                    var roof=msg.shape().column(DomainShape.SHRINE_CENTER);
-                    var local=new Vec3(roof.getX()+.5-center.x,0,roof.getZ()+.5-center.z);
-                    double x=local.x*msg.shape().forwardZ()-local.z*msg.shape().forwardX();
-                    double z=local.x*msg.shape().forwardX()+local.z*msg.shape().forwardZ();
-                    poses.pushPose();
-                    poses.translate(x,msg.roofY()-DomainShape.ROOF-center.y,z);
-                    poses.scale(1,rise,1);
-                    draw(shrine,poses,event.getProjectionMatrix(),GameRenderer.getPositionColorShader());
+                if (msg.exterior()) {
+                    float growth=smooth(age/DomainShape.SHELL_TICKS);
+                    float fade=smooth(age/(DomainShape.SHELL_TICKS*.9f));
+                    if (dissolving.containsKey(msg.owner()))
+                        fade *= 1-smooth((now-dissolving.get(msg.owner())+event.getPartialTick())/18);
+                    float r=(float)DomainShape.SHELL_RADIUS*(.02f+.98f*growth);
+                    poses.translate(0,(DomainShape.SHELL_HEIGHT-DomainShape.SHELL_RADIUS)*growth,0);
+                    poses.scale(r,r,r);
+                    RenderSystem.depthMask(fade>=1);
+                    RenderSystem.setShaderColor(1,1,1,fade);
+                    draw(shell,poses,event.getProjectionMatrix(),GameRenderer.getPositionColorShader());
+                    RenderSystem.setShaderColor(1,1,1,1);
                     poses.popPose();
+                    continue;
+                }
+                var roof=msg.shape().column(DomainShape.SHRINE_CENTER);
+                var local=new Vec3(roof.getX()+.5-center.x,0,roof.getZ()+.5-center.z);
+                double x=local.x*msg.shape().forwardZ()-local.z*msg.shape().forwardX();
+                double z=local.x*msg.shape().forwardX()+local.z*msg.shape().forwardZ();
+                float rise=Mth.clamp((age-DomainShape.SWEEP_TICKS)/27f,0,1);
+                // Draw the reflected architecture behind the transparent water first.
+                poses.pushPose();
+                poses.scale(1,-1,1);
+                architecture(poses,event,age,rise,x,z);
+                poses.popPose();
+                if (lake!=null) {
+                    var delta=eye.subtract(center);
+                    lake.safeGetUniform("Eye").set((float)(delta.x*msg.shape().forwardZ()-delta.z*msg.shape().forwardX()),
+                            (float)delta.y,(float)(delta.x*msg.shape().forwardX()+delta.z*msg.shape().forwardZ()));
+                    lake.safeGetUniform("Age").set(age);
+                    lake.safeGetUniform("Surface").set(1f);
+                    draw(water,poses,event.getProjectionMatrix(),lake);
+                }
+                architecture(poses,event,age,rise,x,z);
+                if (rise>0) {
                     RenderSystem.depthMask(false);
                     sky(poses,event,msg,x,z,age);
                 }
                 RenderSystem.depthMask(false);
                 fish(poses,event,msg,age);
-                if(age>59) {
+                if(age>59 && aurora!=null) {
                     aurora.safeGetUniform("Age").set(age);
                     aurora.safeGetUniform("Reveal").set(Mth.clamp((age-59)/21,0,1));
                     draw(wall,poses,event.getProjectionMatrix(),aurora);
@@ -127,54 +281,91 @@ public final class DomainRenderer {
         }
     }
 
+    private static void background(RenderLevelStageEvent event,DomainShape shape) {
+        var pose=event.getPoseStack();
+        var m=pose.last().pose();
+        var b=Tesselator.getInstance().getBuilder();
+        RenderSystem.disableCull();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.setShaderColor(1,1,1,1);
+        b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
+        for (int i=0;i<64;i++) {
+            double a=i*TAU/64,c=(i+1)*TAU/64;
+            double x=32*Math.cos(a),z=32*Math.sin(a),X=32*Math.cos(c),Z=32*Math.sin(c);
+            vertex(b,m,x,-32,z,0x151321,255); vertex(b,m,X,-32,Z,0x151321,255);
+            vertex(b,m,X,0,Z,0x242039,255); vertex(b,m,x,0,z,0x242039,255);
+            vertex(b,m,x,0,z,0x242039,255); vertex(b,m,X,0,Z,0x242039,255);
+            vertex(b,m,X,32,Z,0x0b0a1a,255); vertex(b,m,x,32,z,0x0b0a1a,255);
+            vertex(b,m,x,32,z,0x0b0a1a,255); vertex(b,m,X,32,Z,0x0b0a1a,255);
+            vertex(b,m,0,32,0,0x0b0a1a,255); vertex(b,m,0,32,0,0x0b0a1a,255);
+            vertex(b,m,x,-32,z,0x151321,255); vertex(b,m,X,-32,Z,0x151321,255);
+            vertex(b,m,0,-32,0,0x151321,255); vertex(b,m,0,-32,0,0x151321,255);
+        }
+        for(int i=1;i<=480;i++) {
+            double a=i*2.399963,h=(i-.5)/480,r=Math.sqrt(1-h*h);
+            double x=30*r*Math.cos(a),z=30*r*Math.sin(a),y=30*h;
+            double size=i%7==0?.043:.024,dx=size*Math.sin(a),dz=-size*Math.cos(a);
+            vertex(b,m,x-dx,y,z-dz,0xbab2d2,255); vertex(b,m,x,y+size,z,0xd6d0e2,255);
+            vertex(b,m,x+dx,y,z+dz,0xbab2d2,255); vertex(b,m,x,y-size,z,0xbab2d2,255);
+        }
+        BufferUploader.drawWithShader(b.end());
+        if (lake!=null) {
+            prepare();
+            pose.pushPose();
+            pose.mulPose(Axis.YP.rotationDegrees(-shape.yaw()));
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            lake.safeGetUniform("Surface").set(0f);
+            for (var msg : DOMAINS.values()) if (msg.shape()==shape)
+                lake.safeGetUniform("Age").set(Minecraft.getInstance().level.getGameTime()-msg.start()+event.getPartialTick());
+            draw(skyBox,pose,event.getProjectionMatrix(),lake);
+            pose.popPose();
+            RenderSystem.disableBlend();
+        }
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableCull();
+    }
+
     private static void draw(VertexBuffer mesh,PoseStack pose,Matrix4f projection,ShaderInstance shader) {
         mesh.bind(); mesh.drawWithShader(pose.last().pose(),projection,shader); VertexBuffer.unbind();
     }
-    private static double roadY(DomainMessage msg,double z) {
-        double point=Mth.clamp(z/DomainShape.ROAD_STEP,0,msg.road().length-1);
-        int i=(int)point;
-        return Mth.lerp(point-i,msg.road()[i],msg.road()[Math.min(i+1,msg.road().length-1)])-msg.shape().origin().y+.08;
+    private static void architecture(PoseStack poses,RenderLevelStageEvent event,float age,float rise,double x,double z) {
+        double length=DomainShape.bridgeLength(age);
+        var shader=GameRenderer.getPositionColorShader();
+        for (int start=0;start<length;start+=8) {
+            poses.pushPose();
+            poses.translate(0,0,start);
+            poses.scale(1,1,(float)Math.min(1,(length-start)/8));
+            draw(bridge,poses,event.getProjectionMatrix(),shader);
+            poses.popPose();
+        }
+        if (rise>0) {
+            poses.pushPose();
+            poses.translate(x,0,z); poses.scale(1,rise,1);
+            draw(shrine,poses,event.getProjectionMatrix(),shader);
+            poses.popPose();
+        }
     }
 
-    private static void road(PoseStack poses,DomainMessage msg,float age) {
-        double length=DomainShape.LENGTH*Mth.clamp(age/36,0,1);
-        if(length<=0) return;
-        var b=Tesselator.getInstance().getBuilder();
-        b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_COLOR);
-        var mat=poses.last().pose();
-        for(int z=0;z<length;z+=2) {
-            double end=Math.min(z+2,length), y=roadY(msg,z), Y=roadY(msg,end);
-            for(int tile=0;tile<5;tile++) {
-                double x=-5+tile*2;
-                strip(b,mat,x+.025,x+1.975,z,end-.015,y,Y,
-                        (tile+z/2)%2==0?0x756a83:0x877988,216);
-            }
-            strip(b,mat,-5,-4.76,z,end,y+.02,Y+.02,0xffce7d,246);
-            strip(b,mat,4.76,5,z,end,y+.02,Y+.02,0xffce7d,246);
-        }
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(b.end());
-    }
-    private static void strip(BufferBuilder b,Matrix4f m,double x,double X,double z,double Z,double y,double Y,int c,int alpha) {
-        vertex(b,m,x,y,z,c,alpha); vertex(b,m,X,y,z,c,alpha);
-        vertex(b,m,X,Y,Z,c,alpha); vertex(b,m,x,Y,Z,c,alpha);
-    }
     private static void vertex(BufferBuilder b,Matrix4f m,double x,double y,double z,int c,int a) {
         b.vertex(m,(float)x,(float)y,(float)z).color(c>>16&255,c>>8&255,c&255,a).endVertex();
     }
 
     private static void fish(PoseStack poses,RenderLevelStageEvent event,DomainMessage msg,float age) {
-        double length=DomainShape.LENGTH*Mth.clamp(age/36,0,1);
+        double length=DomainShape.bridgeLength(age);
         if(length<4) return;
         var b=Tesselator.getInstance().getBuilder();
         b.begin(VertexFormat.Mode.QUADS,DefaultVertexFormat.POSITION_TEX_COLOR);
         var facing=new Quaternionf().rotateY((float)Math.toRadians(msg.shape().yaw())).mul(event.getCamera().rotation());
-        for(int i=0;i<22;i++) {
-            double phase=i*2.39996, z=4+i*8.8+2*Math.sin(age*.017+phase);
+        for(int i=0;i<DomainShape.LENGTH/8;i++) {
+            double phase=i*2.39996, z=4+i*8.0+2*Math.sin(age*.017+phase);
             if(z>length) continue;
             double side=i%2==0?-1:1;
             poses.pushPose();
-            poses.translate(side*(6.2+.6*Math.sin(age*.04+phase)),roadY(msg,z)+1.3+.46*Math.sin(age*.046+phase),z);
+            poses.translate(side*(6.2+.6*Math.sin(age*.04+phase)),1.38+.46*Math.sin(age*.046+phase),z);
             poses.mulPose(facing);
             poses.mulPose(Axis.ZP.rotation((float)(.1*Math.sin(age*.055+phase))));
             var mat=poses.last().pose();

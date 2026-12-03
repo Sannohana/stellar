@@ -15,9 +15,9 @@ import stellar.Stellar;
 import stellar.domain.client.DomainRenderer;
 
 public record DomainMessage(ResourceLocation dimension, UUID owner, DomainShape shape, long start,
-                            long active, int roofY, int[] road, boolean removed) {
+                            long active, int roofY, boolean exterior, boolean removed) {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(Stellar.ID, "shrine"), () -> "1", "1"::equals, "1"::equals);
+            new ResourceLocation(Stellar.ID, "shrine"), () -> "3", "3"::equals, "3"::equals);
 
     public static void register() {
         CHANNEL.registerMessage(0, DomainMessage.class, DomainMessage::write, DomainMessage::read, (msg, ctx) -> {
@@ -40,7 +40,7 @@ public record DomainMessage(ResourceLocation dimension, UUID owner, DomainShape 
         b.writeLong(start);
         b.writeLong(active);
         b.writeInt(roofY);
-        for (int y : road) b.writeInt(y);
+        b.writeBoolean(exterior);
         b.writeBoolean(removed);
     }
     private static DomainMessage read(FriendlyByteBuf b) {
@@ -49,8 +49,6 @@ public record DomainMessage(ResourceLocation dimension, UUID owner, DomainShape 
         var shape = new DomainShape(new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readFloat());
         long start = b.readLong(), active = b.readLong();
         int roof = b.readInt();
-        int[] road = new int[DomainShape.ROAD_POINTS];
-        for (int i = 0; i < road.length; i++) road[i] = b.readInt();
-        return new DomainMessage(dim, id, shape, start, active, roof, road, b.readBoolean());
+        return new DomainMessage(dim, id, shape, start, active, roof, b.readBoolean(), b.readBoolean());
     }
 }

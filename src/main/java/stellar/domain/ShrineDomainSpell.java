@@ -26,7 +26,11 @@ public final class ShrineDomainSpell extends AbstractSpell {
     @Override public DefaultConfig getDefaultConfig() { return config; }
 
     @Override public boolean checkPreCastConditions(Level level, int rank, LivingEntity caster, MagicData data) {
-        return caster.isAlive() && level.getWorldBorder().isWithinBounds(DomainShape.shrineColumn(caster));
+        if (!caster.isAlive() || level.dimension().equals(AstralRealm.KEY)) return false;
+        if (!(level instanceof ServerLevel server)) return true;
+        int ground = DomainShape.ground(server,caster.blockPosition());
+        return !caster.getPersistentData().contains(AstralRealm.RETURN)
+                && caster.getBoundingBox().maxY > ground && caster.getY() <= ground + DomainShape.SHELL_HEIGHT;
     }
 
     @Override public void onCast(Level level, int rank, LivingEntity caster, CastSource source, MagicData data) {

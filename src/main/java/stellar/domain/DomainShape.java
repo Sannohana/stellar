@@ -4,41 +4,50 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.level.block.LeavesBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** The horizontal axes are fixed when casting, even when the caster looks straight up. */
 public record DomainShape(Vec3 origin, float yaw, double forwardX, double forwardZ) {
-    public static final int LENGTH = 200, WIDTH = 10, RADIUS = 224, HEIGHT = 200;
-    public static final int SHRINE_CENTER = 212, ROOF = 16;
-    public static final int OPENING = 80, DURATION = 1200;
-    public static final int ROAD_STEP = 8, ROAD_POINTS = LENGTH / ROAD_STEP + 1;
+    public static final int LENGTH = 80, WIDTH = 10, RADIUS = 126, HEIGHT = 200, SHELL_HEIGHT = 100;
+    public static final int SHRINE_CENTER = LENGTH + 24, ROOF = 38;
+    public static final int SHELL_TICKS = 40, SWEEP_TICKS = 36, OPENING = 80, DURATION = 1200;
 
     public DomainShape(Vec3 origin, float yaw) {
         this(origin, yaw, -Math.sin(Math.toRadians(yaw)), Math.cos(Math.toRadians(yaw)));
-    }
-
-    public static BlockPos shrineColumn(LivingEntity caster) {
-        return new DomainShape(caster.position(), caster.getYRot()).column(SHRINE_CENTER);
     }
 
     public BlockPos column(double distance) {
         return BlockPos.containing(origin.x + forwardX * distance, origin.y, origin.z + forwardZ * distance);
     }
 
-    public boolean inPath(AABB box) {
-        // Separating-axis test for a world-axis-aligned hitbox and the rotated 10 x 200 strip.
-        double x = (box.minX + box.maxX) * .5 - origin.x - forwardX * LENGTH * .5;
-        double z = (box.minZ + box.maxZ) * .5 - origin.z - forwardZ * LENGTH * .5;
+    public static double bridgeLength(double age) {
+        return LENGTH * Mth.clamp(age/SWEEP_TICKS,0,1);
+    }
+
+    public boolean onBridge(double x,double z,double length) {
+        double dx=x-origin.x,dz=z-origin.z;
+        double along=dx*forwardX+dz*forwardZ;
+        return length>0 && along>=0 && along<=length && Math.abs(dx*forwardZ-dz*forwardX)<=WIDTH*.5;
+    }
+
+    public boolean inPath(AABB box, double from, double to) {
+        double length = to - from, mid = (to + from) * .5;
+        // Separating-axis test for a world-axis-aligned hitbox and the rotated bridge strip.
+        double x = (box.minX + box.maxX) * .5 - origin.x - forwardX * mid;
+        double z = (box.minZ + box.maxZ) * .5 - origin.z - forwardZ * mid;
         double hx = box.getXsize() * .5, hz = box.getZsize() * .5;
         double ax = Math.abs(forwardX), az = Math.abs(forwardZ);
-        return Math.abs(x) <= hx + ax * LENGTH * .5 + az * WIDTH * .5
-                && Math.abs(z) <= hz + az * LENGTH * .5 + ax * WIDTH * .5
-                && Math.abs(x * forwardX + z * forwardZ) <= LENGTH * .5 + hx * ax + hz * az
+        return Math.abs(x) <= hx + ax * length * .5 + az * WIDTH * .5
+                && Math.abs(z) <= hz + az * length * .5 + ax * WIDTH * .5
+                && Math.abs(x * forwardX + z * forwardZ) <= length * .5 + hx * ax + hz * az
                 && Math.abs(x * forwardZ - z * forwardX) <= WIDTH * .5 + hx * az + hz * ax;
+    }
+
+    public boolean inLayer(double x,double y,double z) {
+        double dx = x-origin.x, dz = z-origin.z;
+        return y >= origin.y-4 && y <= origin.y+HEIGHT+8 && dx*dx+dz*dz <= (RADIUS+4)*(RADIUS+4);
     }
 
     public boolean contains(ServerLevel level, LivingEntity entity) {
@@ -46,34 +55,42 @@ public record DomainShape(Vec3 origin, float yaw, double forwardX, double forwar
         double dx = Mth.clamp(origin.x, box.minX, box.maxX) - origin.x;
         double dz = Mth.clamp(origin.z, box.minZ, box.maxZ) - origin.z;
         if (dx*dx + dz*dz > RADIUS*RADIUS || box.minY > origin.y + HEIGHT) return false;
-        int referenceY = Mth.floor(Math.max(origin.y, entity.getY()));
-        return box.maxY > surface(level, entity.blockPosition(), referenceY, level.getMinBuildHeight());
+        return box.maxY > origin.y;
     }
 
-    static int surface(ServerLevel level, BlockPos pos, int referenceY, int fallback) {
+    // A true sphere whose above-ground cap meets both the footprint and the height limit.
+    public static final double SHELL_RADIUS = (RADIUS * RADIUS + SHELL_HEIGHT * SHELL_HEIGHT) / (2.0 * SHELL_HEIGHT);
+
+    public boolean insideShell(AABB box) {
+        Vec3 center = origin.add(0, SHELL_HEIGHT - SHELL_RADIUS, 0);
+        double dx = Mth.clamp(center.x, box.minX, box.maxX) - center.x;
+        double dy = Mth.clamp(center.y, box.minY, box.maxY) - center.y;
+        double dz = Mth.clamp(center.z, box.minZ, box.maxZ) - center.z;
+        return dx*dx + dy*dy + dz*dz <= SHELL_RADIUS*SHELL_RADIUS;
+    }
+
+    /** Slide along the exterior of a closed shell while preserving tangential movement. */
+    public Vec3 constrain(net.minecraft.world.level.Level level,LivingEntity entity,Vec3 motion) {
+        Vec3 p=entity.getBoundingBox().getCenter();
+        Vec3 offset=p.subtract(origin.add(0,SHELL_HEIGHT-SHELL_RADIUS,0));
+        double c=offset.lengthSqr()-SHELL_RADIUS*SHELL_RADIUS;
+        double inward=offset.dot(motion), length=motion.lengthSqr();
+        if (c<0 || inward>=0 || length<1e-12) return motion;
+        double disc=inward*inward-length*c;
+        if (disc<0) return motion;
+        double t=(-inward-Math.sqrt(disc))/length;
+        if (t<0 || t>1) return motion;
+        BlockPos contact=BlockPos.containing(p.add(motion.scale(t)));
+        if (entity.getBoundingBox().maxY+t*motion.y <= level.getHeight(
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,contact.getX(),contact.getZ())) return motion;
+        Vec3 normal=offset.add(motion.scale(t)).normalize();
+        Vec3 rest=motion.scale(1-t);
+        return motion.subtract(normal.scale(Math.min(0,rest.dot(normal)))).add(normal.scale(.002));
+    }
+
+    static int ground(ServerLevel level, BlockPos pos) {
         var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        if (chunk == null) return fallback;
-        int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX() & 15, pos.getZ() & 15);
-        // The temporary roof block must not turn the entire column underneath into a cave.
-        if (chunk.getBlockState(pos.atY(y)).is(ShrinePlatform.BLOCK.get())) {
-            do { y--; } while (y >= level.getMinBuildHeight() && chunk.getBlockState(pos.atY(y)).isAir());
-        }
-        int skySurface = y + 1;
-        // Overhangs, roofs, or the Nether ceiling should not shadow an open space around referenceY.
-        if (skySurface > referenceY + 12) {
-            int probe = Mth.clamp(referenceY + 1, level.getMinBuildHeight(), level.getMaxBuildHeight() - 1);
-            if (!blocksDomainSurface(chunk.getBlockState(pos.atY(probe)))) {
-                for (int scan = probe - 1; scan >= level.getMinBuildHeight(); scan--) {
-                    if (blocksDomainSurface(chunk.getBlockState(pos.atY(scan)))) return scan + 1;
-                }
-                return level.getMinBuildHeight();
-            }
-        }
-        return skySurface;
-    }
-
-    private static boolean blocksDomainSurface(BlockState state) {
-        if (state.is(ShrinePlatform.BLOCK.get()) || state.getBlock() instanceof LeavesBlock) return false;
-        return state.blocksMotion() || !state.getFluidState().isEmpty();
+        if (chunk == null) return Integer.MAX_VALUE;
+        return chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX() & 15, pos.getZ() & 15) + 1;
     }
 }

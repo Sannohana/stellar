@@ -25,13 +25,17 @@ public final class ShrineDomains {
         var domains = LEVELS.computeIfAbsent(level, ignored -> new LinkedHashMap<>());
         var previous = domains.remove(caster.getUUID());
         if (previous != null) previous.close();
-        var domain = new ShrineDomain(level, caster, spell);
+        var slots = new BitSet();
+        for (var d : domains.values()) {
+            double dx=d.exterior.origin().x-caster.getX(), dz=d.exterior.origin().z-caster.getZ();
+            if (Math.hypot(dx,dz) <= 2*(DomainShape.RADIUS+8)) slots.set(d.slot);
+        }
+        var domain = new ShrineDomain(level, caster, spell, slots.nextClearBit(0));
         domains.put(caster.getUUID(), domain);
         PAYING.set(caster);
         try { caster.setHealth(caster.getHealth() * .5f); }
         finally { PAYING.remove(); }
-        domain.message(false).broadcast(level);
-        domain.strike(true);
+        domain.shell(false).broadcast(level);
     }
 
     public static boolean paying(LivingEntity entity) { return PAYING.get() == entity; }
@@ -94,8 +98,21 @@ public final class ShrineDomains {
 
     @SubscribeEvent public static void living(LivingEvent.LivingTickEvent event) {
         var entity = event.getEntity();
-        if (entity.level() instanceof ServerLevel level && (LEVELS.containsKey(level) || PRESENCE.containsKey(entity)))
-            updatePresence(entity);
+        if (!(entity.level() instanceof ServerLevel level)) return;
+        if (entity.getPersistentData().contains(AstralRealm.RETURN)) {
+            var tag = entity.getPersistentData().getCompound(AstralRealm.RETURN);
+            ShrineDomain domain = null;
+            for (var d : domains(level).values()) {
+                if (d.session.equals(tag.getUUID("session"))) { domain = d; break; }
+            }
+            if (domain == null) {
+                if (entity.tickCount % 20 == 1) AstralRealm.restore(entity);
+                return;
+            }
+            if (domain.occupants.putIfAbsent(entity.getUUID(),entity) == null)
+                AstralRealm.ticket(level,entity.getUUID(),entity.chunkPosition(),true);
+        }
+        if (LEVELS.containsKey(level) || PRESENCE.containsKey(entity)) updatePresence(entity);
     }
 
     static void updatePresence(LivingEntity entity) {
@@ -105,7 +122,7 @@ public final class ShrineDomains {
         else clearPresence(entity);
     }
 
-    private static void clearPresence(LivingEntity entity) {
+    static void clearPresence(LivingEntity entity) {
         var presence = PRESENCE.remove(entity);
         if (presence != null) presence.apply(entity, false, false);
     }
@@ -115,6 +132,13 @@ public final class ShrineDomains {
             clearPresence(living);
             var domain = domains(level).get(living.getUUID());
             if (domain != null) domain.protectionUntil = 0;
+        }
+    }
+
+    @SubscribeEvent public static void stopping(net.minecraftforge.event.server.ServerStoppingEvent event) {
+        for (var level : event.getServer().getAllLevels()) {
+            var domains = LEVELS.remove(level);
+            if (domains != null) domains.values().forEach(ShrineDomain::close);
         }
     }
 
@@ -129,8 +153,33 @@ public final class ShrineDomains {
     @SubscribeEvent public static void dimension(PlayerEvent.PlayerChangedDimensionEvent event) { sync(event.getEntity()); }
     @SubscribeEvent public static void respawn(PlayerEvent.PlayerRespawnEvent event) { sync(event.getEntity()); }
     private static void sync(Player player) {
-        if (player instanceof ServerPlayer server)
-            for (var domain : domains(server.serverLevel()).values()) domain.message(false).send(server);
+        if (!(player instanceof ServerPlayer server)) return;
+        for (var domain : domains(server.serverLevel()).values()) {
+            domain.shell(false).send(server);
+            if (domain.entered >= 0) domain.message(false).send(server);
+        }
+    }
+
+    public static Vec3 outsideMotion(LivingEntity entity,Vec3 motion) {
+        if (entity.isSpectator() || motion.lengthSqr()<1e-12) return motion;
+        if (!(entity.level() instanceof ServerLevel level))
+            return stellar.domain.client.DomainRenderer.outsideMotion(entity,motion);
+        for (var d : domains(level).values())
+            if (d.entered>=0) motion=d.exterior.constrain(level,entity,motion);
+        return motion;
+    }
+
+    static double bridgeLength(ServerLevel level,DomainShape shape) {
+        for (var domain : domains(level).values()) if (domain.shape==shape && domain.entered>=0)
+            return DomainShape.bridgeLength(level.getGameTime()-domain.entered);
+        return 0;
+    }
+
+    public static DomainShape layerAt(ServerLevel level, double x, double y, double z) {
+        for (var domain : domains(level).values()) {
+            if (domain.entered >= 0 && domain.shape.inLayer(x,y,z)) return domain.shape;
+        }
+        return null;
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -159,8 +208,7 @@ public final class ShrineDomains {
         var roof = domain.platform;
         var level = domain.level;
         // Command removal or construction on top of the foothold should not teleport into a solid block.
-        if (roof == null || !level.getBlockState(roof).is(ShrinePlatform.BLOCK.get()) || !level.getBlockState(roof.above()).isAir()
-                || !level.getBlockState(roof.above(2)).isAir()) return;
+        if (roof == null) return;
         event.setCanceled(true);
         entity.setHealth(entity.getMaxHealth() * .5f);
         entity.teleportTo(roof.getX()+.5, roof.getY()+1, roof.getZ()+.5);
