@@ -4,6 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -81,16 +83,40 @@ public record DomainShape(Vec3 origin, float yaw, double forwardX, double forwar
         double t=(-inward-Math.sqrt(disc))/length;
         if (t<0 || t>1) return motion;
         BlockPos contact=BlockPos.containing(p.add(motion.scale(t)));
-        if (entity.getBoundingBox().maxY+t*motion.y <= level.getHeight(
-                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,contact.getX(),contact.getZ())) return motion;
+        if (entity.getBoundingBox().maxY+t*motion.y <= surfaceForTarget(level,contact)) return motion;
         Vec3 normal=offset.add(motion.scale(t)).normalize();
         Vec3 rest=motion.scale(1-t);
         return motion.subtract(normal.scale(Math.min(0,rest.dot(normal)))).add(normal.scale(.002));
     }
 
-    static int ground(ServerLevel level, BlockPos pos) {
-        var chunk = level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-        if (chunk == null) return Integer.MAX_VALUE;
-        return chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX() & 15, pos.getZ() & 15) + 1;
+    /** In a roofed world, a solid stratum between a lower target and the casting floor
+     * separates two caverns. In open worlds the normal column height already excludes caves. */
+    public int surfaceForTarget(Level level, BlockPos pos) {
+        int floor=ground(level,pos);
+        if (!level.dimensionType().hasCeiling() || floor==Integer.MAX_VALUE) return floor;
+        // The Nether roof separates the playable cavern from builds above the bedrock.
+        int roof=level.getMinBuildHeight()+level.dimensionType().logicalHeight();
+        if ((origin.y>=roof)!=(pos.getY()>=roof)) return Integer.MAX_VALUE;
+        if (pos.getY()>=origin.y) return floor;
+        var cursor=pos.mutable();
+        for (int y=pos.getY()+1; y<origin.y; y++) {
+            if (level.getBlockState(cursor.setY(y)).blocksMotion()) return Integer.MAX_VALUE;
+        }
+        return floor;
+    }
+
+    public static int ground(Level level, BlockPos pos) {
+        int cx=pos.getX()>>4, cz=pos.getZ()>>4;
+        var chunk=level instanceof ServerLevel server ? server.getChunkSource().getChunkNow(cx,cz)
+                : level.getChunk(cx,cz,ChunkStatus.FULL,false);
+        if (chunk==null) return Integer.MAX_VALUE;
+        int top=chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,pos.getX()&15,pos.getZ()&15)+1;
+        if (!level.dimensionType().hasCeiling() || pos.getY()>=top) return top;
+        var cursor=pos.mutable();
+        for (int y=pos.getY(); y>=level.getMinBuildHeight(); y--) {
+            var block=chunk.getBlockState(cursor.setY(y));
+            if (block.blocksMotion() || !block.getFluidState().isEmpty()) return y+1;
+        }
+        return level.getMinBuildHeight();
     }
 }

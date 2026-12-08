@@ -3,7 +3,11 @@
   "minVersion": "0.8",
   "package": "stellar.mixin",
   "compatibilityLevel": "JAVA_17",
+  "plugin": "stellar.mixin.compat.BossMixinPlugin",
   "refmap": "stellar_spells.refmap.json",
-  "mixins": ["ScrollForgeInk", "BlessedHealth", "BlessedImpulse"],
+  "mixins": ["ScrollForgeInk", "BlessedHealth", "BlessedImpulse", "DomainDamageCooldown", "DomainEffectAccess", "DomainFloorCollision", "DomainFloorBlock", "DomainPathBlocks", "DomainShellMovement",
+    "compat.GoetyCap", "compat.CataclysmCap", "compat.IceHermitCap", "compat.ApollyonAttack",
+    "compat.ApollyonConfigCap", "compat.ApollyonWindow"],
+  "client": ["DomainWeather"],
   "injectors": {"defaultRequire": 1}
 }

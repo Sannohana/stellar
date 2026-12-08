@@ -1,6 +1,8 @@
 package stellar.item;
 
 import stellar.Stellar;
+import stellar.ritual.RitualRegistry;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -17,12 +19,31 @@ public final class ModItems {
             Stellar.ID
         );
 
+    public static final RegistryObject<Item> STARDUST =
+        ITEMS.register("stardust",
+            () -> new Item(
+                new Item.Properties()
+                    .stacksTo(64)
+                    .rarity(Rarity.UNCOMMON)
+            )
+        );
+
     public static final RegistryObject<Item> STARLIGHT=
         ITEMS.register("starlight",     
             () -> new Item(
                 new Item.Properties()
                     .stacksTo(64)
                     .rarity(Rarity.EPIC)
+            )
+        );
+
+    public static final RegistryObject<Item> ASTROLABE_ALTAR =
+        ITEMS.register("astrolabe_altar",
+            () -> new BlockItem(
+                RitualRegistry.ASTROLABE_ALTAR.get(),
+                new Item.Properties()
+                    .stacksTo(16)
+                    .rarity(Rarity.RARE)
             )
         );
 private static RegistryObject<Item> registerRadianceArmor(

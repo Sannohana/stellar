@@ -22,5 +22,13 @@
   "spell.stellar_spells.astral_shrine.guide": "Sacrifice half your current health to strike the path for 200 starlight damage. For 60 seconds the shrine burns and reveals other creatures, strips their armor, and silences player totems. Inside, gain 90% damage reduction, double starlight power, Strength III and Speed II. Lethal damage returns you to the roof at half maximum health.",
   "death.attack.stellar_spells.astral_shrine": "%1$s was consumed by %2$s’s Astral Shrine",
   "block.stellar_spells.shrine_foothold": "Shrine Foothold",
-  "death.attack.stellar_spells.astral_shrine.item": "%1$s was consumed by %2$s’s Astral Shrine"
+  "death.attack.stellar_spells.astral_shrine.item": "%1$s was consumed by %2$s’s Astral Shrine",
+  "item.stellar_spells.stardust": "Fallen Stardust",
+  "block.stellar_spells.astrolabe_altar": "Astrolabe Altar",
+  "block.stellar_spells.fallen_star": "Fallen Star Cluster",
+  "message.stellar_spells.altar.active": "The stargazing ritual is already weaving starlight...",
+  "message.stellar_spells.altar.need_sky": "The Astrolabe Altar requires an unobstructed view of the sky",
+  "message.stellar_spells.altar.need_clear": "The stargazing ritual requires a clear sky",
+  "message.stellar_spells.altar.need_night": "The stargazing ritual can only awaken at night",
+  "message.stellar_spells.altar.high_altitude": "Clear mountain skies accelerate the stargazing ritual!"
 }

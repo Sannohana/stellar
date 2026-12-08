@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import stellar.Stellar;
+import stellar.curio.StellarCurioHooks;
 
 @AutoSpellConfig
 public final class ShrineDomainSpell extends AbstractSpell {
@@ -36,6 +37,7 @@ public final class ShrineDomainSpell extends AbstractSpell {
     @Override public void onCast(Level level, int rank, LivingEntity caster, CastSource source, MagicData data) {
         if (level instanceof ServerLevel server && checkPreCastConditions(level, rank, caster, data)) {
             ShrineDomains.open(server, caster, this);
+            StellarCurioHooks.notifyStarlightCast(caster, this);
             super.onCast(level, rank, caster, source, data);
         }
     }

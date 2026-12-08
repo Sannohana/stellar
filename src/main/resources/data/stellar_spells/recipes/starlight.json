@@ -1,20 +1,13 @@
 {
-    "type": "minecraft:crafting_shaped",
-    "pattern": [
-        " A ",
-        "ANA",
-        " A "
-    ],
-    "key": {
-        "A": {
-            "item": "minecraft:amethyst_shard"
-        },
-        "N": {
-            "item": "minecraft:nether_star"
-        }
-    },
-    "result": {
-        "item": "stellar_spells:starlight",
-        "count": 4
-    }
+  "type": "stellar_spells:stargazing",
+  "ticks": 240,
+  "ingredients": [
+    { "item": "minecraft:nether_star", "count": 1 },
+    { "item": "irons_spellbooks:arcane_essence", "count": 4 },
+    { "item": "minecraft:amethyst_shard", "count": 4 }
+  ],
+  "result": {
+    "item": "stellar_spells:starlight",
+    "count": 4
+  }
 }

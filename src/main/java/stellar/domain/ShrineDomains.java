@@ -14,6 +14,7 @@ import net.minecraftforge.event.level.LevelEvent;
 import net.minecraftforge.eventbus.api.*;
 import net.minecraftforge.fml.common.Mod;
 import stellar.Stellar;
+import stellar.curio.StellarCurioHooks;
 
 @Mod.EventBusSubscriber(modid = Stellar.ID)
 public final class ShrineDomains {
@@ -33,7 +34,10 @@ public final class ShrineDomains {
         var domain = new ShrineDomain(level, caster, spell, slots.nextClearBit(0));
         domains.put(caster.getUUID(), domain);
         PAYING.set(caster);
-        try { caster.setHealth(caster.getHealth() * .5f); }
+        try {
+            float keepRatio = 1.0f - 0.5f * StellarCurioHooks.domainHealthCostMultiplier(caster);
+            caster.setHealth(caster.getHealth() * keepRatio);
+        }
         finally { PAYING.remove(); }
         domain.shell(false).broadcast(level);
     }
@@ -215,6 +219,20 @@ public final class ShrineDomains {
         entity.setDeltaMovement(Vec3.ZERO);
         entity.fallDistance = 0;
         entity.clearFire();
-        domain.protectionUntil = Math.min(level.getGameTime()+100, domain.active+DomainShape.DURATION);
+        domain.protectionUntil = Math.min(level.getGameTime()+100, domain.active+DomainShape.DURATION+domain.extraDuration);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void domainKill(LivingDeathEvent event) {
+        if (event.isCanceled()) return;
+        var victim = event.getEntity();
+        if (!(victim.level() instanceof ServerLevel level)) return;
+        if (event.getSource().getEntity() instanceof LivingEntity killer) {
+            var domain = owned(killer);
+            if (domain != null && !domain.owner.equals(victim.getUUID()) && domain.shape.contains(level, victim)) {
+                int bonus = StellarCurioHooks.domainKillDurationBonusTicks(killer, victim);
+                if (bonus > 0) domain.extraDuration = Math.min(domain.extraDuration + bonus, 600);
+            }
+        }
     }
 }

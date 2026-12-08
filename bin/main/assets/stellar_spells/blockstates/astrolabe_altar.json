@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "active=false": { "model": "stellar_spells:block/astrolabe_altar" },
+    "active=true":  { "model": "stellar_spells:block/astrolabe_altar" }
+  }
+}

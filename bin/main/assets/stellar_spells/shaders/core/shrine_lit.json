@@ -1,0 +1,31 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha"
+  },
+  "vertex": "stellar_spells:shrine_lit",
+  "fragment": "stellar_spells:shrine_lit",
+  "attributes": [
+    "Position",
+    "Color",
+    "Normal"
+  ],
+  "samplers": [],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "LocalMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ColorModulator", "type": "float", "count": 4, "values": [1,1,1,1] },
+    { "name": "Eye", "type": "float", "count": 3, "values": [0,2,0] },
+    { "name": "Reflect", "type": "float", "count": 1, "values": [0] },
+    { "name": "Light0", "type": "float", "count": 3, "values": [0,-999,0] },
+    { "name": "Light1", "type": "float", "count": 3, "values": [0,-999,0] },
+    { "name": "Light2", "type": "float", "count": 3, "values": [0,-999,0] },
+    { "name": "Light3", "type": "float", "count": 3, "values": [0,-999,0] },
+    { "name": "Light4", "type": "float", "count": 3, "values": [0,-999,0] },
+    { "name": "Light5", "type": "float", "count": 3, "values": [0,-999,0] },
+    { "name": "Light6", "type": "float", "count": 3, "values": [0,-999,0] },
+    { "name": "Light7", "type": "float", "count": 3, "values": [0,-999,0] }
+  ]
+}

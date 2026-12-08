@@ -17,5 +17,18 @@
 "item.stellar_spells.radiance_boots": "踏破流光之靴",
 "item_group.stellar_spells.stellar_tab": "铁魔法附属：星辉",
 "attribute.stellar_spells.starlight_spell_power": "星辉法术强度",
-"attribute.stellar_spells.starlight_magic_resist": "星辉法术抗性"
+"attribute.stellar_spells.starlight_magic_resist": "星辉法术抗性",
+  "spell.stellar_spells.astral_shrine": "星仪神域",
+  "spell.stellar_spells.astral_shrine.guide": "消耗当前生命的一半。参道上的生物承受 200 点星辉伤害；神社展开后持续 60 秒，灼烧、显形并剥离其他生物的护甲，封禁玩家的图腾。域内施术者获得九成减伤、双倍星辉法强、力量 III 和速度 II，致死时在神社以半数最大生命复苏。",
+  "death.attack.stellar_spells.astral_shrine": "%1$s 消逝在 %2$s 的星仪神域中",
+  "block.stellar_spells.shrine_foothold": "神社落脚点",
+  "death.attack.stellar_spells.astral_shrine.item": "%1$s 消逝在 %2$s 的星仪神域中",
+  "item.stellar_spells.stardust": "坠星碎屑",
+  "block.stellar_spells.astrolabe_altar": "司星台",
+  "block.stellar_spells.fallen_star": "坠星簇",
+  "message.stellar_spells.altar.active": "观星仪式正在凝聚星辉……",
+  "message.stellar_spells.altar.need_sky": "司星台上方必须露天才能承接星光",
+  "message.stellar_spells.altar.need_clear": "需要晴朗无雨的夜空才能启动观星仪式",
+  "message.stellar_spells.altar.need_night": "需在夜幕降临后启动观星仪式",
+  "message.stellar_spells.altar.high_altitude": "高海拔星光澄澈，观星仪式已加速！"
 }

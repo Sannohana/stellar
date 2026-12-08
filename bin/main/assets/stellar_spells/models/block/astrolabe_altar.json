@@ -1,0 +1,45 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "stellar_spells:block/astrolabe_altar_side",
+    "top": "stellar_spells:block/astrolabe_altar_top",
+    "side": "stellar_spells:block/astrolabe_altar_side",
+    "bottom": "stellar_spells:block/astrolabe_altar_bottom"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [15, 3, 15],
+      "faces": {
+        "down":  { "texture": "#bottom", "cullface": "down" },
+        "up":    { "texture": "#bottom" },
+        "north": { "texture": "#side", "uv": [1, 13, 15, 16] },
+        "south": { "texture": "#side", "uv": [1, 13, 15, 16] },
+        "west":  { "texture": "#side", "uv": [1, 13, 15, 16] },
+        "east":  { "texture": "#side", "uv": [1, 13, 15, 16] }
+      }
+    },
+    {
+      "from": [4, 3, 4],
+      "to": [12, 10, 12],
+      "faces": {
+        "north": { "texture": "#side", "uv": [4, 6, 12, 13] },
+        "south": { "texture": "#side", "uv": [4, 6, 12, 13] },
+        "west":  { "texture": "#side", "uv": [4, 6, 12, 13] },
+        "east":  { "texture": "#side", "uv": [4, 6, 12, 13] }
+      }
+    },
+    {
+      "from": [2, 10, 2],
+      "to": [14, 14, 14],
+      "faces": {
+        "down":  { "texture": "#bottom" },
+        "up":    { "texture": "#top", "uv": [2, 2, 14, 14] },
+        "north": { "texture": "#side", "uv": [2, 0, 14, 4] },
+        "south": { "texture": "#side", "uv": [2, 0, 14, 4] },
+        "west":  { "texture": "#side", "uv": [2, 0, 14, 4] },
+        "east":  { "texture": "#side", "uv": [2, 0, 14, 4] }
+      }
+    }
+  ]
+}

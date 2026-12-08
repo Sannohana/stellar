@@ -15,6 +15,7 @@ import net.minecraftforge.common.MinecraftForge;
 import io.redspace.ironsspellbooks.api.events.SpellDamageEvent;
 import io.redspace.ironsspellbooks.damage.DamageSources;
 import stellar.Stellar;
+import stellar.curio.StellarCurioHooks;
 
 final class ShrineDomain {
     private static final TicketType<UUID> TICKET = TicketType.create("stellar_shrine", UUID::compareTo);
@@ -26,6 +27,7 @@ final class ShrineDomain {
     final int slot;
     long entered = -1;
     int swept;
+    int extraDuration;
     final UUID owner;
     final ShrineDomainSpell spell;
     final DomainShape shape;
@@ -40,6 +42,7 @@ final class ShrineDomain {
         this.spell = spell;
         this.slot = slot;
         owner = caster.getUUID();
+        extraDuration = StellarCurioHooks.domainExtraDurationTicks(caster);
         int ground = DomainShape.ground(level,caster.blockPosition());
         exterior = new DomainShape(new Vec3(caster.getX(),ground,caster.getZ()), caster.getYRot());
         // Same ServerLevel, same horizontal footprint and tracking chunks. A vertical layer
@@ -56,7 +59,7 @@ final class ShrineDomain {
         double r = DomainShape.SHELL_RADIUS;
         return level.getEntitiesOfClass(LivingEntity.class,new AABB(c,c).inflate(r+1),
                 e -> e.isAlive() && !e.isSpectator() && exterior.insideShell(e.getBoundingBox())
-                        && e.getBoundingBox().maxY > DomainShape.ground(level,e.blockPosition()));
+                        && e.getBoundingBox().maxY > exterior.surfaceForTarget(level,e.blockPosition()));
     }
 
     private Vec3 landing(LivingEntity e) {
@@ -86,6 +89,7 @@ final class ShrineDomain {
             }
             occupants.put(e.getUUID(),traveler);
             AstralRealm.ticket(level,e.getUUID(),chunk,true);
+            StellarCurioHooks.notifyDomainEnter(traveler);
         }
         remount(level,addresses);
         shell(false).broadcast(level);
@@ -102,7 +106,7 @@ final class ShrineDomain {
 
     boolean live() {
         long now = level.getGameTime();
-        return active >= 0 && now >= active && now < active + DomainShape.DURATION;
+        return active >= 0 && now >= active && now < active + DomainShape.DURATION + extraDuration;
     }
 
     boolean tick() {

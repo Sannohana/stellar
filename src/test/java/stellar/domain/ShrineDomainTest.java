@@ -19,15 +19,16 @@ public class ShrineDomainTest {
     public static void shrineLifecycle(GameTestHelper test) {
         var level=test.getLevel();
         int pathSurface=surfaceY(test,0,2);
-        int top=Math.max(surfaceY(test,0,0),Math.max(pathSurface,surfaceY(test,7,2)));
+        int top=Math.max(Math.max(surfaceY(test,0,0),pathSurface),Math.max(surfaceY(test,7,2),surfaceY(test,3,2)));
         int airY=Math.max(8,test.relativePos(new BlockPos(0,top+2,0)).getY());
+        int distantY=Math.max(airY,test.relativePos(new BlockPos(0,surfaceY(test,0,24)+2,0)).getY());
         Cow caster=cow(test,0,airY,0), path=cow(test,0,airY,2), flank=cow(test,7,airY,2);
         var home=caster.position();
         // This is an air pocket with a roof well above the caster's release height.
         test.setBlock(new BlockPos(3,airY+18,2),net.minecraft.world.level.block.Blocks.STONE);
         Cow underground=cow(test,3,airY,2);
         Cow high=cow(test,0,airY+DomainShape.SHELL_HEIGHT+2,2);
-        Cow distant=cow(test,0,airY,24);
+        Cow distant=cow(test,0,distantY,24);
         caster.setYRot(0);
         caster.addEffect(new MobEffectInstance(WardRegistry.EFFECT.get(),5));
         flank.getAttribute(Attributes.ARMOR).setBaseValue(10);

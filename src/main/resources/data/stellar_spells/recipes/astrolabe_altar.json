@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GSG",
+    "ADA",
+    "DDD"
+  ],
+  "key": {
+    "G": { "item": "minecraft:gold_ingot" },
+    "S": { "item": "stellar_spells:stardust" },
+    "A": { "item": "minecraft:amethyst_shard" },
+    "D": { "item": "minecraft:polished_deepslate" }
+  },
+  "result": {
+    "item": "stellar_spells:astrolabe_altar",
+    "count": 1
+  }
+}

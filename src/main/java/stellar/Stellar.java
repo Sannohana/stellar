@@ -20,7 +20,9 @@ import stellar.domain.ShrinePlatform;
 import stellar.domain.DomainMessage;
 import stellar.item.ModItems;
 import stellar.item.ModCreativeTabs;
+import stellar.meteor.MeteorMessage;
 import stellar.registry.ModAttributes;
+import stellar.ritual.RitualRegistry;
 
 @Mod(Stellar.ID)
 public final class Stellar {
@@ -31,6 +33,7 @@ public final class Stellar {
     public Stellar() {
         var bus = FMLJavaModLoadingContext.get().getModEventBus();
         ShrinePlatform.BLOCKS.register(bus);
+        RitualRegistry.register(bus);
         ModItems.register(bus);
         ModCreativeTabs.register(bus);
         ModAttributes.register(bus);
@@ -47,5 +50,6 @@ public final class Stellar {
         spells.register(bus);
         StellarEffect.register();
         DomainMessage.register();
+        MeteorMessage.register();
     }
 }

@@ -84,6 +84,7 @@ public final class StarWrath extends AbstractSpell {
             player.playNotifySound(SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, .45f, .72f);
         }
         target.hurt(damage, event.getAmount() * multiplier);
+        stellar.curio.StellarCurioHooks.notifyStarlightCast(caster, this);
         super.onCast(level, rank, caster, source, data);
     }
     static float penetrated(float multiplier) {
