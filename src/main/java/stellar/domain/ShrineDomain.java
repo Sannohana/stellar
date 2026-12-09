@@ -117,7 +117,12 @@ final class ShrineDomain {
             var traveler = it.next();
             var tag = traveler.getPersistentData().getCompound(AstralRealm.RETURN);
             if (traveler.isRemoved() || traveler.level() != level || !traveler.isAlive()) {
-                if (tag.contains("chunk")) AstralRealm.ticket(level,traveler.getUUID(),new ChunkPos(tag.getLong("chunk")),false);
+                if (!traveler.isRemoved() && traveler.level() == level && !traveler.isAlive()
+                        && traveler.getY() >= level.getMaxBuildHeight()) {
+                    AstralRealm.restoreForDeath(traveler, exterior.origin());
+                } else if (tag.contains("chunk")) {
+                    AstralRealm.ticket(level, traveler.getUUID(), new ChunkPos(tag.getLong("chunk")), false);
+                }
                 it.remove();
             } else if (!shape.contains(level,traveler)) {
                 if (AstralRealm.restore(traveler) != null) it.remove();

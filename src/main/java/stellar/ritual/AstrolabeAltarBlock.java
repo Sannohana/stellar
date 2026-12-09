@@ -77,7 +77,8 @@ public final class AstrolabeAltarBlock extends BaseEntityBlock {
             return InteractionResult.CONSUME;
         }
 
-        // Sneaking or empty hand pops the last inserted item (unless a complete recipe is waiting for sky conditions).
+        // Sneaking or empty hand pops the last inserted item (unless a complete recipe is waiting for sky conditions,
+        // or the altar is empty and conditions aren't met — in which case show the sky condition reminder right away).
         if (player.isShiftKeyDown() || held.isEmpty()) {
             if (!player.isShiftKeyDown() && altar.hasMatchingRecipe()) {
                 Component reason = altar.blockingReason();
@@ -94,14 +95,21 @@ public final class AstrolabeAltarBlock extends BaseEntityBlock {
                 level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_BREAK, SoundSource.BLOCKS, 0.7f, 1.3f);
                 return InteractionResult.CONSUME;
             }
+            if (!player.isShiftKeyDown()) {
+                Component reason = altar.blockingReason();
+                if (reason != null) {
+                    player.displayClientMessage(reason, true);
+                    return InteractionResult.CONSUME;
+                }
+            }
             return InteractionResult.PASS;
         }
 
         if (altar.insertOne(held)) {
             if (!player.getAbilities().instabuild) held.shrink(1);
             level.playSound(null, pos, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 0.85f, 1.15f + altar.itemCount() * 0.05f);
+            Component reason = altar.blockingReason();
             if (altar.hasMatchingRecipe()) {
-                Component reason = altar.blockingReason();
                 if (reason != null) {
                     player.displayClientMessage(reason, true);
                 } else {
@@ -110,6 +118,8 @@ public final class AstrolabeAltarBlock extends BaseEntityBlock {
                         player.displayClientMessage(Component.translatable("message.stellar_spells.altar.high_altitude"), true);
                     }
                 }
+            } else if (reason != null) {
+                player.displayClientMessage(reason, true);
             }
             return InteractionResult.CONSUME;
         }

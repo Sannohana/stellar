@@ -3,8 +3,10 @@ package stellar.ritual;
 import io.redspace.ironsspellbooks.registries.ItemRegistry;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -13,6 +15,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.phys.AABB;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -33,6 +36,16 @@ public class RitualAndMeteorTest {
         test.assertTrue(recipe instanceof StargazingRecipe, "starlight recipe should be stargazing ritual");
         test.assertTrue(recipe.getType() == RitualRegistry.STARGAZING_TYPE.get()
                 && recipe.getType() != RecipeType.CRAFTING, "starlight must not be a crafting table recipe");
+
+        // Verify Cherry Grove Shrine structure, NBT template, and chest loot table all load cleanly.
+        var shrineId = new ResourceLocation(Stellar.ID, "cherry_shrine");
+        var structReg = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        test.assertTrue(structReg.containsKey(ResourceKey.create(Registries.STRUCTURE, shrineId)),
+                "cherry_shrine structure should be registered");
+        test.assertTrue(level.getStructureManager().get(shrineId).isPresent(),
+                "cherry_shrine.nbt placeholder template should load cleanly");
+        var shrineLoot = level.getServer().getLootData().getLootTable(new ResourceLocation(Stellar.ID, "chests/cherry_shrine"));
+        test.assertTrue(shrineLoot != LootTable.EMPTY, "cherry_shrine chest loot table should load cleanly");
 
         // Verify high altitude speeds up ritual duration without locking out low altitudes.
         int baseDur = AstrolabeAltarBlockEntity.durationFor(64, 240);
@@ -71,15 +84,28 @@ public class RitualAndMeteorTest {
         }
         test.assertTrue(altar.hasMatchingRecipe(), "altar should recognize 1 nether star + 4 arcane essence + 4 amethyst");
 
-        // 1) Daytime blocks the ritual.
+        // 1) Daytime blocks the ritual with need_night (both clear and rainy daytime show need_night first).
         level.setDayTime(6000);
         level.setWeatherParameters(6000, 0, false, false);
         test.assertTrue(!altar.canRitualRun() && !altar.tryStartRitual(), "daytime must block stargazing ritual");
+        test.assertTrue(altar.blockingReason() != null && altar.blockingReason().toString().contains("altar.need_night"),
+                "sunny daytime should show need_night");
 
-        // 2) Roof at night blocks the ritual.
+        level.setWeatherParameters(0, 6000, true, false);
+        test.assertTrue(altar.blockingReason() != null && altar.blockingReason().toString().contains("altar.need_night"),
+                "rainy daytime should prioritize need_night");
+
+        // 1b) Rainy night blocks with need_clear.
         level.setDayTime(18000);
+        test.assertTrue(altar.blockingReason() != null && altar.blockingReason().toString().contains("altar.need_clear"),
+                "rainy night should show need_clear");
+        level.setWeatherParameters(6000, 0, false, false);
+
+        // 2) Roof at night blocks the ritual with need_sky.
         level.setBlockAndUpdate(roofPos, Blocks.STONE.defaultBlockState());
         test.assertTrue(!altar.canRitualRun() && !altar.tryStartRitual(), "obstructed sky must block stargazing ritual");
+        test.assertTrue(altar.blockingReason() != null && altar.blockingReason().toString().contains("altar.need_sky"),
+                "obstructed sky should show need_sky");
 
         // 3) Clear open night at summit altitude starts and finishes in summitDur (~82 ticks).
         level.setBlockAndUpdate(roofPos, Blocks.AIR.defaultBlockState());

@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "stellar_spells:cherry_shrine",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 184920371,
+    "spacing": 20,
+    "separation": 8
+  }
+}

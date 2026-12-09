@@ -100,9 +100,19 @@ public final class ShrineDomains {
         }
     }
 
-    @SubscribeEvent public static void living(LivingEvent.LivingTickEvent event) {
+    @SubscribeEvent
+    public static void living(LivingEvent.LivingTickEvent event) {
         var entity = event.getEntity();
         if (!(entity.level() instanceof ServerLevel level)) return;
+        // Fallback safety net: if a dead/dying entity is still above build height in a domain
+        // (e.g. a modded boss bypassing LivingDeathEvent during tickDeath), return it into valid build bounds.
+        if (!entity.isAlive() && entity.getY() >= level.getMaxBuildHeight()) {
+            var d = domainAt(level, entity.getX(), entity.getY(), entity.getZ());
+            if (d != null || entity.getPersistentData().contains(AstralRealm.RETURN)) {
+                AstralRealm.restoreForDeath(entity, d != null ? d.exterior.origin() : null);
+                return;
+            }
+        }
         if (entity.getPersistentData().contains(AstralRealm.RETURN)) {
             var tag = entity.getPersistentData().getCompound(AstralRealm.RETURN);
             ShrineDomain domain = null;
@@ -180,8 +190,13 @@ public final class ShrineDomains {
     }
 
     public static DomainShape layerAt(ServerLevel level, double x, double y, double z) {
+        var domain = domainAt(level, x, y, z);
+        return domain != null ? domain.shape : null;
+    }
+
+    private static ShrineDomain domainAt(ServerLevel level, double x, double y, double z) {
         for (var domain : domains(level).values()) {
-            if (domain.entered >= 0 && domain.shape.inLayer(x,y,z)) return domain.shape;
+            if (domain.entered >= 0 && domain.shape.inLayer(x, y, z)) return domain;
         }
         return null;
     }
@@ -232,6 +247,14 @@ public final class ShrineDomains {
             if (domain != null && !domain.owner.equals(victim.getUUID()) && domain.shape.contains(level, victim)) {
                 int bonus = StellarCurioHooks.domainKillDurationBonusTicks(killer, victim);
                 if (bonus > 0) domain.extraDuration = Math.min(domain.extraDuration + bonus, 600);
+            }
+        }
+        // Return any genuinely dying entity out of the elevated out-of-build-height combat layer
+        // so death drops, gravestone mods, and boss death-loot chests (e.g. Goety Apollyon) place cleanly.
+        if (victim.getY() >= level.getMaxBuildHeight()) {
+            var d = domainAt(level, victim.getX(), victim.getY(), victim.getZ());
+            if (d != null || victim.getPersistentData().contains(AstralRealm.RETURN)) {
+                AstralRealm.restoreForDeath(victim, d != null ? d.exterior.origin() : null);
             }
         }
     }

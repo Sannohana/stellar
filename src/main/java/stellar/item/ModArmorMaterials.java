@@ -14,10 +14,10 @@ public enum ModArmorMaterials implements ArmorMaterial {
     @Override
     public int getDurabilityForType(ArmorItem.Type type) {
         return switch (type) {
-            case HELMET -> 11 * 37;
-            case CHESTPLATE -> 16 * 37;
-            case LEGGINGS -> 15 * 37;
-            case BOOTS -> 13 * 37;
+            case HELMET -> 12 * 37;
+            case CHESTPLATE -> 18 * 37;
+            case LEGGINGS -> 17 * 37;
+            case BOOTS -> 15 * 37;
         };
     }
 

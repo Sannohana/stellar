@@ -3,10 +3,12 @@ package stellar.domain;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.*;
+import net.minecraft.world.Container;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.gametest.*;
 import stellar.Stellar;
@@ -19,14 +21,16 @@ public class ShrineDomainTest {
     public static void shrineLifecycle(GameTestHelper test) {
         var level=test.getLevel();
         int pathSurface=surfaceY(test,0,2);
-        int top=Math.max(Math.max(surfaceY(test,0,0),pathSurface),Math.max(surfaceY(test,7,2),surfaceY(test,3,2)));
+        int top=Math.max(surfaceY(test,0,0),pathSurface);
         int airY=Math.max(8,test.relativePos(new BlockPos(0,top+2,0)).getY());
+        int flankY=Math.max(airY,test.relativePos(new BlockPos(0,surfaceY(test,7,2)+2,0)).getY());
+        int underY=Math.max(airY,test.relativePos(new BlockPos(0,surfaceY(test,3,2)+2,0)).getY());
         int distantY=Math.max(airY,test.relativePos(new BlockPos(0,surfaceY(test,0,24)+2,0)).getY());
-        Cow caster=cow(test,0,airY,0), path=cow(test,0,airY,2), flank=cow(test,7,airY,2);
+        Cow caster=cow(test,0,airY,0), path=cow(test,0,airY,2), flank=cow(test,7,flankY,2);
         var home=caster.position();
         // This is an air pocket with a roof well above the caster's release height.
-        test.setBlock(new BlockPos(3,airY+18,2),net.minecraft.world.level.block.Blocks.STONE);
-        Cow underground=cow(test,3,airY,2);
+        test.setBlock(new BlockPos(3,underY+18,2),net.minecraft.world.level.block.Blocks.STONE);
+        Cow underground=cow(test,3,underY,2);
         Cow high=cow(test,0,airY+DomainShape.SHELL_HEIGHT+2,2);
         Cow distant=cow(test,0,distantY,24);
         caster.setYRot(0);
@@ -42,7 +46,8 @@ public class ShrineDomainTest {
             check(test,!ShrineDomains.empowered(caster),"buffs during opening");
         });
         test.startSequence().thenWaitUntil(() -> {
-            check(test,caster.getPersistentData().contains(AstralRealm.RETURN),"waiting for shell closure");
+            check(test,caster.getPersistentData().contains(AstralRealm.RETURN),
+                    "waiting for shell closure (caster="+caster.position()+" ground="+DomainShape.ground(level,caster.blockPosition())+" alive="+caster.isAlive()+")");
         }).thenExecute(() -> afterTransfer(test,arena,caster,path,flank,underground,high,distant,home,pathSurface));
     }
 
@@ -71,6 +76,17 @@ public class ShrineDomainTest {
             check(test,arrived(test,arena,flank).getHealth()==400,"off-path target captured without opening damage");
             check(test,level.getEntity(underground.getUUID())==underground && underground.getHealth()==400,"roof shelters cave");
             check(test,level.getEntity(high.getUUID())==high && high.getHealth()==400,"above shell stays home");
+            // Regression test (Goety Apollyon crash): a mob dying inside the elevated domain must be returned
+            // inside valid build height so boss death-loot chests / graves get a non-null BlockEntity Container.
+            Cow victim=arrived(test,arena,distant);
+            check(test,victim.getY()>=level.getMaxBuildHeight(),"victim is inside elevated domain before death");
+            victim.hurt(arena.damageSources().fellOutOfWorld(),10000);
+            BlockPos deathPos=victim.blockPosition();
+            check(test,!level.isOutsideBuildHeight(deathPos),"dying entity returned inside build height: "+deathPos);
+            var prevChestBlock=level.getBlockState(deathPos);
+            level.setBlockAndUpdate(deathPos,Blocks.CHEST.defaultBlockState());
+            check(test,level.getBlockEntity(deathPos) instanceof Container,"death loot chest container must be non-null at "+deathPos);
+            level.setBlockAndUpdate(deathPos,prevChestBlock);
         });
         test.runAfterDelay(109,()->{
             Cow owner=arrived(test,arena,caster),side=arrived(test,arena,flank);

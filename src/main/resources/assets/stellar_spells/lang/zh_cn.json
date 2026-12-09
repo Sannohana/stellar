@@ -27,8 +27,14 @@
   "block.stellar_spells.astrolabe_altar": "司星台",
   "block.stellar_spells.fallen_star": "坠星簇",
   "message.stellar_spells.altar.active": "观星仪式正在凝聚星辉……",
-  "message.stellar_spells.altar.need_sky": "司星台上方必须露天才能承接星光",
-  "message.stellar_spells.altar.need_clear": "需要晴朗无雨的夜空才能启动观星仪式",
-  "message.stellar_spells.altar.need_night": "需在夜幕降临后启动观星仪式",
-  "message.stellar_spells.altar.high_altitude": "高海拔星光澄澈，观星仪式已加速！"
+  "message.stellar_spells.altar.need_sky": "司星台上方需要露天才能观星哦！",
+  "message.stellar_spells.altar.need_clear": "需要晴朗天气才能观星哦！",
+  "message.stellar_spells.altar.need_night": "白天可看不到星星呢！",
+  "message.stellar_spells.altar.high_altitude": "高海拔星光澄澈，观星仪式已加速！",
+  "tooltip.stellar_spells.radiance_armor": "借由那天之羽衣，赐汝以星之加护",
+  "tooltip.stellar_spells.radiance_armor_full_set_bonus": "套装：辉光再现之日",
+  "tooltip.stellar_spells.radiance_armor_full_set_bonus_inactive": "套装：辉光再现之日（未激活）",
+  "tooltip.stellar_spells.hold_shift": "按住 Shift 查看套装详情",
+  "tooltip.stellar_spells.radiance_armor_full_set_detail": "• 免疫摔落与火焰伤害，常规全伤害减免 30%\n• 对亡灵生物额外造成 50% 伤害，击杀亡灵回复 30 法力\n• 血量跌至 30% 以下或致死时，自动触发 3 秒星辰的加护（冷却 60 秒）\n• 辉光烙印：法术命中叠满 3 层时原地星屑爆裂，造成额外星辉伤害\n• 天之歌：露天夜空或星仪神域内施法蓝耗 -10%，且阻止周围生成幻翼"
+
 }

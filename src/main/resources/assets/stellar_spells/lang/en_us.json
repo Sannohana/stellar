@@ -27,8 +27,13 @@
   "block.stellar_spells.astrolabe_altar": "Astrolabe Altar",
   "block.stellar_spells.fallen_star": "Fallen Star Cluster",
   "message.stellar_spells.altar.active": "The stargazing ritual is already weaving starlight...",
-  "message.stellar_spells.altar.need_sky": "The Astrolabe Altar requires an unobstructed view of the sky",
-  "message.stellar_spells.altar.need_clear": "The stargazing ritual requires a clear sky",
-  "message.stellar_spells.altar.need_night": "The stargazing ritual can only awaken at night",
-  "message.stellar_spells.altar.high_altitude": "Clear mountain skies accelerate the stargazing ritual!"
+  "message.stellar_spells.altar.need_sky": "The Astrolabe Altar needs an open view of the sky!",
+  "message.stellar_spells.altar.need_clear": "Clear weather is required for stargazing!",
+  "message.stellar_spells.altar.need_night": "You can't see the stars during the day!",
+  "message.stellar_spells.altar.high_altitude": "Clear mountain skies accelerate the stargazing ritual!",
+  "tooltip.stellar_spells.radiance_armor": "Clad in celestial feathers, blessed by the stars",
+  "tooltip.stellar_spells.radiance_armor_full_set_bonus": "Set Bonus: Day of Returning Radiance",
+  "tooltip.stellar_spells.radiance_armor_full_set_bonus_inactive": "Set Bonus: Day of Returning Radiance (Inactive)",
+  "tooltip.stellar_spells.hold_shift": "Hold Shift for set bonus details",
+  "tooltip.stellar_spells.radiance_armor_full_set_detail": "• Immune to fall & fire damage; 30% all-damage reduction\n• +50% damage against undead; killing undead restores 30 mana\n• Dropping below 30% HP or taking lethal damage triggers 3s Blessing of the Stars (60s CD)\n• Radiant Brand: 3 spell hits detonate stardust on the target for bonus starlight damage\n• Celestial Resonance: -10% mana cost under open night sky or inside Astral Shrine; wards off Phantoms"
 }

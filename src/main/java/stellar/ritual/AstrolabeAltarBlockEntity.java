@@ -118,20 +118,29 @@ public final class AstrolabeAltarBlockEntity extends BlockEntity {
                 && level.getHeight(Heightmap.Types.MOTION_BLOCKING, pos.getX(), pos.getZ()) <= pos.getY() + 1;
     }
 
-    /** Returns null when all sky conditions (open sky + clear weather + night) are satisfied. */
+    /**
+     * Returns null when all sky conditions (open sky + nighttime + clear weather) are satisfied.
+     * Priority: open sky -> nighttime (shown first when both daytime and raining) -> clear weather.
+     */
     @Nullable
     public Component blockingReason() {
         if (level == null) return Component.translatable("message.stellar_spells.altar.need_sky");
         if (!hasOpenSky(level, worldPosition)) {
             return Component.translatable("message.stellar_spells.altar.need_sky");
         }
-        if (level.isRaining() || level.isThundering()) {
-            return Component.translatable("message.stellar_spells.altar.need_clear");
-        }
         if (!isNight(level)) {
             return Component.translatable("message.stellar_spells.altar.need_night");
         }
+        if (isBadWeather(level)) {
+            return Component.translatable("message.stellar_spells.altar.need_clear");
+        }
         return null;
+    }
+
+    /** Checks both interpolated rain/thunder levels and immediate levelData flags so /weather changes apply immediately. */
+    public static boolean isBadWeather(Level level) {
+        return level.isRaining() || level.isThundering()
+                || level.getLevelData().isRaining() || level.getLevelData().isThundering();
     }
 
     public boolean canRitualRun() { return blockingReason() == null; }

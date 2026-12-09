@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
@@ -86,6 +87,46 @@ public final class AstralRealm {
             if (tag.contains("chunk")) ticket(arena, entity.getUUID(), new ChunkPos(tag.getLong("chunk")), false);
         }
         return back;
+    }
+
+    /**
+     * Moves a dying entity out of the elevated out-of-build-height domain layer back into valid
+     * buildable world coordinates before death drops or mod death-chest handlers (e.g. Goety Apollyon,
+     * gravestone mods) call {@code setBlock} / {@code getBlockEntity} at {@code entity.blockPosition()}.
+     */
+    static void restoreForDeath(LivingEntity entity, Vec3 fallbackGround) {
+        if (!(entity.level() instanceof ServerLevel level)) return;
+        var tag = entity.getPersistentData().getCompound(RETURN);
+        double tx, ty, tz;
+        if (tag.contains("x") && tag.contains("y") && tag.contains("z")) {
+            tx = tag.getDouble("x");
+            ty = tag.getDouble("y");
+            tz = tag.getDouble("z");
+        } else if (fallbackGround != null) {
+            tx = entity.getX();
+            ty = DomainShape.ground(level, BlockPos.containing(entity.getX(), fallbackGround.y, entity.getZ())) + 1.0;
+            tz = entity.getZ();
+        } else {
+            tx = entity.getX();
+            ty = DomainShape.ground(level, BlockPos.containing(entity.getX(), level.getSeaLevel(), entity.getZ())) + 1.0;
+            tz = entity.getZ();
+        }
+        double minY = level.getMinBuildHeight() + 1.0;
+        double maxY = level.getMaxBuildHeight() - 2.0;
+        Vec3 p = new Vec3(tx, Mth.clamp(ty, minY, maxY), tz);
+        level.getChunkAt(BlockPos.containing(p));
+        while (p.y < maxY && level.getBlockCollisions(entity,
+                entity.getBoundingBox().move(p.subtract(entity.position()))).iterator().hasNext()) {
+            p = p.add(0, 1, 0);
+        }
+        p = new Vec3(p.x, Mth.clamp(p.y, minY, maxY), p.z);
+        ShrineDomains.clearPresence(entity);
+        entity.stopRiding();
+        entity.teleportTo(p.x, p.y, p.z);
+        entity.setDeltaMovement(Vec3.ZERO);
+        entity.fallDistance = 0;
+        entity.getPersistentData().remove(RETURN);
+        if (tag.contains("chunk")) ticket(level, entity.getUUID(), new ChunkPos(tag.getLong("chunk")), false);
     }
 
     private AstralRealm() {}
